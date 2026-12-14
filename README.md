@@ -68,7 +68,6 @@ Run tests:
 ---
 
 ## MCP Client Configuration (`stdio`)
-
 Add this entry to your MCP client configuration (Antigravity `mcp_config.json`, Claude Desktop `claude_desktop_config.json`, Cursor, or VS Code MCP settings):
 
 ```json

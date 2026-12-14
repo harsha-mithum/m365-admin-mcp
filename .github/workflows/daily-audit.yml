@@ -1,0 +1,56 @@
+name: Daily M365 Entra ID Audit
+
+on:
+  schedule:
+    # Runs daily at 08:00 UTC
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+jobs:
+  daily-audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Run daily read-only audit
+        env:
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          MS_CLIENT_SECRET: ${{ secrets.MS_CLIENT_SECRET }}
+        run: |
+          python - << 'EOF'
+          import asyncio
+          import json
+          from m365_admin_mcp.server import (
+              check_connection,
+              list_privileged_admins,
+              get_mfa_registration_report,
+          )
+
+          async def main():
+              conn = await check_connection()
+              admins = await list_privileged_admins()
+              mfa_gaps = await get_mfa_registration_report(mfa_registered=False)
+
+              report = {
+                  "connection": conn,
+                  "privileged_admins": admins,
+                  "mfa_gaps": mfa_gaps,
+              }
+              print(json.dumps(report, indent=2, default=str))
+
+          asyncio.run(main())
+          EOF
